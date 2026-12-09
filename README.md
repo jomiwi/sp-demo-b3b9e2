@@ -56,7 +56,7 @@ Hero (Join open play + Book a court on Sports360, "Next open play" chip) → Com
 - The Fort (Fort Lauderdale): first-timer hook ("No partner / no experience / no paddle?").
 - The Jar (Melbourne): quality bar for type, spacing and photo framing; "What's on" list; real photos still needed.
 
-Reclub member count: 586 (updated 31 Oct 2026).
+Reclub member count on this demo: Nearly 700 (exact 665 on 9 Dec 2026). This `main` branch is the v1.5 demo. GitHub Pages serves `gh-pages`, built from `release/v3.16-play`. The one production value is `roundedLabel` in `release/v3.16-play:_build/reclub-members.json`. Edit that, run `python3 _build/build-golive.py --launch --out /tmp/saranay-launch`, then copy the filled-in member phrases into `gh-pages` `index.html` and `cafe/index.html`. Leave `data-cta` and `utm_content` as `proof_nearly_600_members`. Do not use `_build/publish-ghpages.sh` for a launch: it keeps noindex and replaces the whole `gh-pages` tree.
 
 ## v1.2 (30 Oct 2026)
 
