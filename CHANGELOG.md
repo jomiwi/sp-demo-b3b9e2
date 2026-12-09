@@ -1,5 +1,9 @@
 # Saranay demo site · v3 changelog (visual identity)
 
+## Reclub member count · 9 Dec 2026
+
+Public copy now says "Nearly 700" (Reclub exact count 665). One value: `_build/reclub-members.json` `roundedLabel`. The build substitutes it into the home and café hero, the proof cell, the about line, and the open-play door. `data-cta` and `utm_content` stay `proof_nearly_600_members`. Frozen `/v3.x/` snapshots are unchanged.
+
 ## v3.18 implied consent + one-line privacy notice (same PR as v3.17, NOT live) - Nov 25 2026
 
 Jon, Nov 25 10:57 AM Manila (relayed by Sage): "I really want the [cookie] banner to point to the privacy page and that's it... say that moving forward indicates an acceptance of our privacy policy." No extra pop-ups.

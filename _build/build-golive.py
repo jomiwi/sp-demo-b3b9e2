@@ -55,6 +55,28 @@ if cfg.get('approve_all'): ok |= ALL
 bad = ok - ALL
 if bad: sys.exit(f'unknown owner-ok keys: {bad}')
 
+# Public member copy. Edit _build/reclub-members.json (roundedLabel) — do not hardcode the phrase in HTML.
+members = json.load(open(os.path.join(BUILD, 'reclub-members.json'), encoding='utf-8'))
+ROUNDED = members.get('roundedLabel')
+if not isinstance(members.get('exact'), int) or members['exact'] < 0:
+    sys.exit('reclub-members.json exact must be a non-negative integer')
+if not isinstance(ROUNDED, str) or not ROUNDED.strip():
+    sys.exit('reclub-members.json roundedLabel must be a non-empty string')
+ROUNDED_LOWER = ROUNDED[:1].lower() + ROUNDED[1:]
+MEMBER_SOURCES = ['index.html', 'cafe/index.html']
+for page in MEMBER_SOURCES:
+    raw_members = open(os.path.join(REPO, page), encoding='utf-8').read()
+    if '{{RECLUB_MEMBERS_ROUNDED}}' not in raw_members:
+        sys.exit(f'{page}: missing {{{{RECLUB_MEMBERS_ROUNDED}}}} (member copy must come from reclub-members.json)')
+    if re.search(r'(?i)nearly 600', raw_members):
+        sys.exit(f'{page}: hardcoded "nearly 600" (use the member token)')
+
+def apply_members(text):
+    # LOWER first: its token starts with the shorter token.
+    text = text.replace('{{RECLUB_MEMBERS_ROUNDED_LOWER}}', ROUNDED_LOWER)
+    text = text.replace('{{RECLUB_MEMBERS_ROUNDED}}', ROUNDED)
+    return text
+
 def approved(keys): return any(k in ok for k in keys.split('|'))
 
 def rights(html):
@@ -176,7 +198,7 @@ def collect(rel, text):
 
 missing, report = [], []
 for page in PAGES + [p for p in OPTIONAL if os.path.exists(os.path.join(REPO, p))]:
-    src = open(os.path.join(REPO, page), encoding='utf-8').read()
+    src = apply_members(open(os.path.join(REPO, page), encoding='utf-8').read())
     html, n = rights(src)
     html = strip_inline_scripts(strip_html(html), page)
     if a.launch: html = launch(html, page)
@@ -204,7 +226,7 @@ for R in REDIRECTS:
 refs.discard('index.html'); 
 for p in sorted(refs):
     if p.endswith('.css'):
-        css = strip_css(open(os.path.join(REPO, p), encoding='utf-8').read()); write(p, css); collect(p, css)
+        css = strip_css(apply_members(open(os.path.join(REPO, p), encoding='utf-8').read())); write(p, css); collect(p, css)
 for p in sorted(refs):
     if p.endswith('.css'): continue
     if p.endswith('.js'):
@@ -227,6 +249,16 @@ for page, body, new in inline_checked:
 
 # ---- checks
 fails = []
+for page in MEMBER_SOURCES:
+    built = open(os.path.join(out, page), encoding='utf-8').read()
+    if '{{RECLUB_MEMBERS' in built:
+        fails.append(f'{page}: member token left in the build')
+    if re.search(r'(?i)nearly 600', built):
+        fails.append(f'{page}: stale "nearly 600" member copy')
+    if ROUNDED not in built or ROUNDED_LOWER not in built:
+        fails.append(f'{page}: rounded member label {ROUNDED!r} missing')
+if 'data-cta="proof_nearly_600_members"' not in open(os.path.join(out, 'index.html'), encoding='utf-8').read():
+    fails.append('index.html: data-cta proof_nearly_600_members was renamed (leave it; GTM reads cta_location from data-cta)')
 if missing: fails += [f'missing ref {r} in {p}' for p, r in missing]
 files = []
 for d, _, fs in os.walk(out):

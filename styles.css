@@ -758,7 +758,7 @@ a.hero__next:focus-visible { outline: 3px solid var(--c-focus-dark); outline-off
   .hero__ctas > .btn--tile:first-child { grid-column: 1 / -1; }
   .hero__ctas > .btn--tile:not(:first-child) { min-height: var(--tap-min); padding-inline: var(--s-3); gap: var(--s-2); }
 }
-/* Phones under 30rem: the half-width Join tile drops its fact line ("Nearly 600 members" stays in the proof bar right under the hero;
+/* Phones under 30rem: the half-width Join tile drops its fact line (the rounded member count stays in the proof bar right under the hero;
    "all levels" is in the open-play line), so both half tiles are one height and nothing wraps at 360. */
 @media (max-width: 29.99rem) {
   .hero__ctas > .btn--ball.btn--tile .btn__sub { display: none; }

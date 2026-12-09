@@ -72,7 +72,7 @@ Hero (Join open play + Book a court on Sports360, "Next open play" chip) → Com
 - The Fort (Fort Lauderdale): first-timer hook ("No partner / no experience / no paddle?").
 - The Jar (Melbourne): quality bar for type, spacing and photo framing; "What's on" list; real photos still needed.
 
-Reclub member count: 586 (updated 31 Oct 2026).
+Reclub member count: exact 665 on 9 Dec 2026, public copy "Nearly 700". The string that ships is `roundedLabel` in `_build/reclub-members.json`. Home and café HTML use `{{RECLUB_MEMBERS_ROUNDED}}` and `{{RECLUB_MEMBERS_ROUNDED_LOWER}}`; `python3 _build/build-golive.py` fills them in. Do not hardcode the phrase. `data-cta` and `utm_content` on the proof cell stay `proof_nearly_600_members` so existing click reports keep the same name. To publish: edit that JSON, run `python3 _build/build-golive.py --launch --out /tmp/saranay-launch`, then update `index.html` and `cafe/index.html` on `gh-pages` with the filled-in phrases. Leave every other live file as it is (`_build/publish-ghpages.sh` is the noindex preview publisher and replaces the whole branch).
 
 ## v1.2 (30 Oct 2026)
 
