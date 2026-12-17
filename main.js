@@ -35,7 +35,7 @@ function saranayTag(href, loc) {
     var a = e.target.closest && e.target.closest('a[href]');
     if (!a) return;
     var d = destOf(a), ev = d && EVENTS[d];
-    if (!ev && /\/cafe\/$/.test(a.pathname) && a.origin === location.origin && !a.dataset.path && !/\/cafe\/$/.test(location.pathname)) {
+    if (!ev && /\/cafe\/$/.test(a.pathname.replace(/#.*$/, '')) && a.origin === location.origin && !a.dataset.path && !/\/cafe\/$/.test(location.pathname)) {
       var cp = { cta_location: a.dataset.cta || 'unlabeled', link_url: a.href, play_context: play || 'none' };
       dlEvent({ event: 'cafe_link_click', cta_location: cp.cta_location, link_url: cp.link_url, play_context: cp.play_context });
       saranayGA('cafe_link_click', cp); return;
@@ -345,6 +345,9 @@ function saranayTag(href, loc) {
   var staticBook = bar.querySelector('a[data-dest="book"]');
   var BOOK = staticBook ? staticBook.getAttribute('href') : 'book/?cta=sticky_bar_book_a_court';
   var RECLUB = 'https://reclub.co/clubs/@saranay-pickleball-club';
+  // JUUE-27: sticky-bar Join open play goes through the /play/ forwarder, like every other Reclub link.
+  var ROOT = (function () { var ic = document.querySelector('link[rel="icon"]'); var h = ic ? (ic.getAttribute('href') || '') : ''; var m = h.match(/^((?:\.\.\/)*)/); return m ? m[1] : ''; })();
+  var PLAY_HREF = ROOT + 'play/?utm_source=saranay_site&amp;utm_medium=referral&amp;utm_campaign=site_booking&amp;utm_content=sticky_bar_join_open_play&amp;cta=sticky_bar_join_open_play';
   var CAP = {
     play: ['Open play', 'All levels · come solo, we rotate you in'],
     court: ['Court', '₱200 to ₱300/hour · 6 AM to 2 AM daily'],
@@ -361,7 +364,7 @@ function saranayTag(href, loc) {
   bar.classList.add('dock', 'dock--duo', 'dock--trio');
   bar.innerHTML = '<p class="dock__cap"><span class="dock__ctx" aria-hidden="true"></span><strong data-dock="big"></strong> <span data-dock="small"></span></p>' +
     '<a class="btn" data-dock="book" target="_blank" rel="noopener" data-cta="sticky_bar_book_a_court" data-dest="book" aria-label="Book a court (opens in a new tab)" href="' + BOOK + '">' + CAL + 'Book a court</a>' +
-    '<a class="btn btn--ball" data-dock="join" target="_blank" rel="noopener" data-cta="sticky_bar_join_open_play" data-dest="reclub" aria-label="Join open play on Reclub (opens in a new tab)" href="' + saranayTag(RECLUB, 'sticky_bar_join_open_play') + '">' + BALL + 'Join open play</a>' +
+    '<a class="btn btn--ball" data-dock="join" target="_blank" rel="noopener" data-cta="sticky_bar_join_open_play" data-dest="reclub" aria-label="Join open play on Reclub (opens in a new tab)" href="' + PLAY_HREF + '">' + BALL + 'Join open play</a>' +
     '<a class="btn btn--outline-light dock__call" data-dock="call" data-cta="sticky_bar_call" data-dest="call" aria-label="Call to book: +63 906 545 8384" href="' + TEL + '">' + PHONE + '</a>';
   var big = bar.querySelector('[data-dock="big"]'), small = bar.querySelector('[data-dock="small"]');
   var split = null, cur = null, inView = null;
