@@ -188,7 +188,10 @@ function saranayTag(href, loc) {
     if (path) {
       var anchor = hero.nextSibling;
       MOVE[path].forEach(function (id) { var el = document.getElementById(id); if (el) { main.insertBefore(el, anchor); anchor = el.nextSibling; } });
-      if (fromUser) { var first = document.getElementById(MOVE[path][0]); first.classList.remove('is-picked'); void first.offsetWidth; first.classList.add('is-picked'); }
+      if (fromUser) {
+        var first = document.getElementById(MOVE[path][0]); first.classList.remove('is-picked'); void first.offsetWidth; first.classList.add('is-picked');
+        scrollToChosen(first); /* JUUE-25 */
+      }
     }
     try { var u = new URL(location.href); if (path) u.searchParams.set('play', path); else u.searchParams.delete('play'); history.replaceState(null, '', u); } catch (e) {}
     document.dispatchEvent(new CustomEvent('saranay:path', { detail: path }));
@@ -200,6 +203,49 @@ function saranayTag(href, loc) {
     o.addEventListener('click', function (e) { e.preventDefault(); pick(o.dataset.path, true); });
     o.addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); pick(o.dataset.path, true); } });
   });
+  /* JUUE-25: tapping a "How are you playing?" button brings the chosen section up under the sticky header. */
+  var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  function scrollToChosen(target) {
+    if (!target) return;
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    try { target.focus({ preventScroll: true }); } catch (e) {}
+    var header = document.querySelector('.site-header');
+    var offset = (header ? header.getBoundingClientRect().height : 0) + 16;
+    var top = Math.max(0, Math.round(target.getBoundingClientRect().top + window.pageYOffset - offset));
+    try { window.scrollTo({ top: top, left: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' }); }
+    catch (e) { window.scrollTo(0, top); }
+  }
+  /* JUUE-25: overflow fades + chevron for the horizontally scrolling button row. */
+  (function () {
+    var row = box.querySelector('.chooser__opts');
+    var rail = box.querySelector('.chooser__rail');
+    var more = box.querySelector('.chooser__more'); if (more && !row.id) row.id = 'chooser-opts'; if (more) more.setAttribute('aria-controls', row.id);
+    if (!row || !rail) return;
+    function update() {
+      var max = row.scrollWidth - row.clientWidth;
+      var overflowing = max > 2;
+      var atEnd = row.scrollLeft >= max - 2;
+      var atStart = row.scrollLeft <= 2;
+      rail.classList.toggle('is-more-right', overflowing && !atEnd);
+      rail.classList.toggle('is-more-left', overflowing && !atStart);
+      if (more) {
+        more.hidden = !overflowing;
+        more.setAttribute('aria-hidden', String(!overflowing || atEnd));
+        more.tabIndex = (!overflowing || atEnd) ? -1 : 0;
+        more.style.opacity = atEnd ? '0' : '';
+        more.style.pointerEvents = atEnd ? 'none' : '';
+      }
+    }
+    if (more) more.addEventListener('click', function () {
+      var step = Math.max(row.clientWidth * 0.7, 120);
+      try { row.scrollBy({ left: step, behavior: reduceMotion.matches ? 'auto' : 'smooth' }); } catch (e) { row.scrollLeft += step; }
+    });
+    row.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    if (window.ResizeObserver) { new ResizeObserver(update).observe(row); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+    update();
+  })();
   var q = null; try { q = new URL(location.href).searchParams.get('play'); } catch (e) {}
   if (q && MOVE[q]) pick(q, false); 
 })();
