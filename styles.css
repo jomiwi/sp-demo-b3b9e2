@@ -356,7 +356,7 @@ a.next-play .next-play__go { color: var(--c-sky); }
 .section--alt .rate-card { background: transparent; }
 .rate-card__price { font: var(--fw-black) clamp(1.75rem, 1.2rem + 2vw, 2.5rem)/1.05 var(--font-display); font-stretch: var(--wdth-display); color: var(--c-court); margin-bottom: var(--s-4); }
 .rate-card .info { margin-bottom: var(--s-5); }
-.hours { width: 100%; border-collapse: collapse; margin-bottom: var(--s-4); font-size: var(--fs-sm); }
+.hours { width: 100%; border-collapse: collapse; margin-bottom: var(--s-4); font-size: var(--fs-base); }
 .hours th, .hours td { text-align: left; padding: var(--s-3) var(--s-3) var(--s-3) 0; border-bottom: 1px solid var(--c-line); }
 .rent-side { min-width: 0; }
 .rent-art { display: none; }
@@ -383,12 +383,12 @@ a.next-play .next-play__go { color: var(--c-sky); }
 .splitter__total { margin: 0; }
 .splitter__total output { font: var(--fw-black) clamp(4rem, 2rem + 9vw, 6.5rem)/0.9 var(--font-display); font-stretch: var(--wdth-display); color: var(--c-ball); }
 .splitter__break { margin: var(--s-2) 0 0; color: var(--c-on-dark-muted); font-size: var(--fs-sm); }
-.splitter__note { margin: 0; color: var(--c-on-dark-muted); font-size: var(--fs-xs); }
+.splitter__note { margin: 0; color: var(--c-on-dark-muted); font-size: var(--fs-base); }
 .splitter a:not(.btn) { color: var(--c-sky); }
 .welcome { display: grid; gap: var(--s-10); }
 @media (min-width: 60rem) { .welcome { grid-template-columns: 1.15fr 1fr; gap: var(--s-16); } }
 .promise { list-style: none; padding: 0; margin: 0 0 var(--s-4); }
-.promise li { padding: var(--s-4) 0; border-top: 1px solid var(--c-line); font-size: var(--fs-lg); line-height: 1.45; }
+.promise li { padding: var(--s-4) 0; border-top: 1px solid var(--c-line); font-size: var(--fs-base); line-height: 1.45; }
 .promise strong { display: block; font: var(--fw-black) var(--fs-xl)/1.1 var(--font-display); font-stretch: var(--wdth-display); text-transform: uppercase; }
 .welcome__card { background: var(--c-court); color: var(--c-on-court); border-radius: var(--r-lg); padding: var(--s-8) var(--s-6); align-self: start; }
 .welcome__card h3 { font-size: var(--fs-2xl); text-transform: uppercase; font-stretch: var(--wdth-display); font-weight: var(--fw-black); line-height: var(--lh-tight); }
@@ -750,3 +750,5 @@ a.hero__next:focus-visible { outline: 3px solid var(--c-focus-dark); outline-off
 .pp-lang a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .pp-lang a[aria-current="page"] { background: var(--c-on-dark); color: var(--c-ink); }
 .pp-lang a:focus-visible { outline: 3px solid var(--c-sky); outline-offset: 2px; }
+/* JUUE-28: "See this week's sessions" + "Rates and hours" sit inline in a <p>; when they wrap on phones their boxes touch (0px gap). Lay them out as a wrapping flex row with a token gap. */
+.btn-pair { display: flex; flex-wrap: wrap; gap: var(--s-3); }
