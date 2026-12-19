@@ -212,7 +212,24 @@ function saranayTag(href, loc) {
         saranayGA('cafe_link_click', cp);
         if (mod) return; /* modifier/middle click: browser opens it, no delayed navigation */
         var gone = false, go = function () { if (!gone) { gone = true; location.assign('/cafe/'); } };
-        setTimeout(go, 250); /* let GTM/GA send; never wait longer than 250 ms */
+        /* GA4: GTM holds event hits about 5 s, so the 250 ms wait lost cafe_link_click on unload.
+           Ask GTM to flush its queued hits now (it flushes on pagehide), then navigate as soon as the
+           GA collect request has gone out, and never later than 300 ms. */
+        var t0 = Date.now();
+        try {
+          if (window.fetch && !window.__saranayGAWatch) {
+            window.__saranayGAWatch = true;
+            var of = window.fetch;
+            window.fetch = function (u) { try { if (String(u && u.url || u).indexOf('/g/collect') > -1) window.__saranayGASent = Date.now(); } catch (x) {} return of.apply(this, arguments); };
+            var sb = navigator.sendBeacon;
+            if (sb) navigator.sendBeacon = function (u) { try { if (String(u).indexOf('/g/collect') > -1) window.__saranayGASent = Date.now(); } catch (x) {} return sb.apply(navigator, arguments); };
+          }
+        } catch (x) {}
+        window.__saranayGASent = 0;
+        setTimeout(function () { try { window.dispatchEvent(new Event('pagehide')); } catch (x) {} }, 0);
+        var poll = setInterval(function () {
+          if (saranayOptedOut() || window.__saranayGASent >= t0 || Date.now() - t0 >= 300) { clearInterval(poll); go(); }
+        }, 20);
       };
       o.addEventListener('click', cafeGo);
       o.addEventListener('keydown', function (e) { if (e.key === ' ') cafeGo(e); });
