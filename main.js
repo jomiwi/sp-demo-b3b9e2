@@ -2,6 +2,32 @@ function saranayOptedOut() { try { return typeof window.saranayOptOut === 'funct
 function saranayGA(name, params) {
   try { if (window.SARANAY_TAG_MODE === 'gtag' && window.saranayGAOn && !saranayOptedOut() && typeof gtag === 'function') gtag('event', name, params); } catch (e) {}
 }
+/* GA4: GTM holds event hits about 5 s, so a same-tab navigation right after a click lost cafe_link_click.
+   Ask GTM to flush its queued hits now (it flushes on pagehide), then go as soon as the GA collect
+   request has gone out, and never later than 300 ms. Opted-out visitors go straight through. Shared by the
+   chooser café chip and the home page's same-tab café links. */
+function saranayFlushThenGo(go) {
+  if (saranayOptedOut()) { go(); return; }
+  var t0 = Date.now();
+  try {
+    if (window.fetch && !window.__saranayGAWatch) {
+      window.__saranayGAWatch = true;
+      var of = window.fetch;
+      window.fetch = function (u) {
+        var p = of.apply(this, arguments);
+        try { if (String(u && u.url || u).indexOf('/g/collect') > -1 && p && p.then) p.then(function () { window.__saranayGASent = Date.now(); }, function () { window.__saranayGASent = Date.now(); }); } catch (x) {}
+        return p;
+      };
+      var sb = navigator.sendBeacon;
+      if (sb) navigator.sendBeacon = function (u) { try { if (String(u).indexOf('/g/collect') > -1) window.__saranayGASent = Date.now(); } catch (x) {} return sb.apply(navigator, arguments); };
+    }
+  } catch (x) {}
+  window.__saranayGASent = 0;
+  setTimeout(function () { try { window.dispatchEvent(new Event('pagehide')); } catch (x) {} }, 0);
+  var poll = setInterval(function () {
+    if (window.__saranayGASent >= t0 || Date.now() - t0 >= 300) { clearInterval(poll); go(); }
+  }, 20);
+}
 function saranayConsent() { return saranayOptedOut() ? 'denied' : 'granted'; }
 var SARANAY_UTM = 'utm_source=saranay_site&utm_medium=referral&utm_campaign=site_booking&utm_content=';
 function saranayTag(href, loc) {
@@ -38,7 +64,14 @@ function saranayTag(href, loc) {
     if (!ev && /\/cafe\/$/.test(a.pathname) && a.origin === location.origin && !a.dataset.path && !/\/cafe\/$/.test(location.pathname)) {
       var cp = { cta_location: a.dataset.cta || 'unlabeled', link_url: a.href, play_context: play || 'none' };
       dlEvent({ event: 'cafe_link_click', cta_location: cp.cta_location, link_url: cp.link_url, play_context: cp.play_context });
-      saranayGA('cafe_link_click', cp); return;
+      saranayGA('cafe_link_click', cp);
+      /* Home page same-tab café links: hold navigation until the hit is flushed (Sage, Dec 19). */
+      if ((location.pathname === '/' || location.pathname === '/index.html') && !a.target && !a.hasAttribute('download') && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && !saranayOptedOut()) {
+        e.preventDefault();
+        var cafeHref = a.href;
+        saranayFlushThenGo(function () { location.assign(cafeHref); });
+      }
+      return;
     }
     if (!ev) return;
     var p = { event: ev, cta_location: a.dataset.cta || 'unlabeled', link_url: a.href, play_context: play || 'none' };
@@ -212,24 +245,7 @@ function saranayTag(href, loc) {
         saranayGA('cafe_link_click', cp);
         if (mod) return; /* modifier/middle click: browser opens it, no delayed navigation */
         var gone = false, go = function () { if (!gone) { gone = true; location.assign('/cafe/'); } };
-        /* GA4: GTM holds event hits about 5 s, so the 250 ms wait lost cafe_link_click on unload.
-           Ask GTM to flush its queued hits now (it flushes on pagehide), then navigate as soon as the
-           GA collect request has gone out, and never later than 300 ms. */
-        var t0 = Date.now();
-        try {
-          if (window.fetch && !window.__saranayGAWatch) {
-            window.__saranayGAWatch = true;
-            var of = window.fetch;
-            window.fetch = function (u) { try { if (String(u && u.url || u).indexOf('/g/collect') > -1) window.__saranayGASent = Date.now(); } catch (x) {} return of.apply(this, arguments); };
-            var sb = navigator.sendBeacon;
-            if (sb) navigator.sendBeacon = function (u) { try { if (String(u).indexOf('/g/collect') > -1) window.__saranayGASent = Date.now(); } catch (x) {} return sb.apply(navigator, arguments); };
-          }
-        } catch (x) {}
-        window.__saranayGASent = 0;
-        setTimeout(function () { try { window.dispatchEvent(new Event('pagehide')); } catch (x) {} }, 0);
-        var poll = setInterval(function () {
-          if (saranayOptedOut() || window.__saranayGASent >= t0 || Date.now() - t0 >= 300) { clearInterval(poll); go(); }
-        }, 20);
+        saranayFlushThenGo(go);
       };
       o.addEventListener('click', cafeGo);
       o.addEventListener('keydown', function (e) { if (e.key === ' ') cafeGo(e); });
