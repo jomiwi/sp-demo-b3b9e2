@@ -200,6 +200,24 @@ function saranayTag(href, loc) {
     o.setAttribute('role', 'button');
     o.setAttribute('aria-pressed', 'false');
     o.setAttribute('aria-controls', 'chooser-panels');
+    if (o.dataset.path === 'cafe') { /* Jon, Dec 19: "Just the café" opens /cafe/ */
+      o.setAttribute('href', '/cafe/');
+      var cafeGo = function (e) {
+        var mod = e.type === 'click' && (e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
+        if (!mod) e.preventDefault();
+        document.dispatchEvent(new CustomEvent('saranay:path', { detail: 'cafe' })); /* chooser_select, path cafe */
+        var cp = { cta_location: o.dataset.cta || 'chooser_cafe', link_url: new URL('/cafe/', location.href).href, play_context: current || 'none' };
+        var dl = window.dataLayer = window.dataLayer || [];
+        dl.push({ event: 'cafe_link_click', cta_location: cp.cta_location, link_url: cp.link_url, play_context: cp.play_context, analytics_consent: saranayConsent() });
+        saranayGA('cafe_link_click', cp);
+        if (mod) return; /* modifier/middle click: browser opens it, no delayed navigation */
+        var gone = false, go = function () { if (!gone) { gone = true; location.assign('/cafe/'); } };
+        setTimeout(go, 250); /* let GTM/GA send; never wait longer than 250 ms */
+      };
+      o.addEventListener('click', cafeGo);
+      o.addEventListener('keydown', function (e) { if (e.key === ' ') cafeGo(e); });
+      return;
+    }
     o.addEventListener('click', function (e) { e.preventDefault(); pick(o.dataset.path, true); });
     o.addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); pick(o.dataset.path, true); } });
   });
@@ -391,7 +409,7 @@ function saranayTag(href, loc) {
 })();
 (function () {
   var bar = document.getElementById('cta-bar');
-  var lead = document.getElementById('chooser-panels') || document.getElementById('hero-ctas'); 
+  var lead = document.getElementById('chooser-panels') || document.getElementById('hero-ctas') || document.querySelector('.cafe-hero'); /* /cafe/ hero buttons removed Dec 19: tuck the dock while the hero is in view, as before */ 
   if (!bar || !lead || !('IntersectionObserver' in window)) return;
   function set(tuck) { bar.classList.toggle('is-tucked', tuck); if (tuck) bar.setAttribute('inert', ''); else bar.removeAttribute('inert'); }
   new IntersectionObserver(function (es) { set(es[0].isIntersecting); }, { threshold: 0.35 }).observe(lead);
