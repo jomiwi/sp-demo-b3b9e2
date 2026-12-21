@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Drawn map of Saranay Homes, Bagumbong North, Caloocan">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Drawn map of Saranay Homes, Bagumbong, North Caloocan">
   <defs>
     <pattern id="lots" width="28" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
       <rect width="28" height="22" fill="#E8E4D9"/>
@@ -35,7 +35,7 @@
     <text x="668" y="40" font-size="15" fill="#0B0F1A" transform="rotate(72 668 40)">CONGRESSIONAL RD EXT</text>
     <text x="120" y="212" font-size="14" fill="#0B0F1A" transform="rotate(-4 120 212)">SARANAY RD</text>
     <text x="384" y="334" font-size="15" fill="#14328A" transform="rotate(-6 384 334)">SARANAY HOMES</text>
-    <text x="40" y="585" font-size="12" fill="#4B505C" letter-spacing="1.5">BAGUMBONG NORTH · CALOOCAN</text>
+    <text x="40" y="585" font-size="12" fill="#4B505C" letter-spacing="1.5">BAGUMBONG · NORTH CALOOCAN</text>
   </g>
   <g transform="translate(60 62)">
     <circle r="26" fill="#FFFFFF" stroke="#CFC9BB" stroke-width="2"/>
