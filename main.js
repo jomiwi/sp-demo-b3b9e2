@@ -2,6 +2,32 @@ function saranayOptedOut() { try { return typeof window.saranayOptOut === 'funct
 function saranayGA(name, params) {
   try { if (window.SARANAY_TAG_MODE === 'gtag' && window.saranayGAOn && !saranayOptedOut() && typeof gtag === 'function') gtag('event', name, params); } catch (e) {}
 }
+/* GA4: GTM holds event hits about 5 s, so a same-tab navigation right after a click lost cafe_link_click.
+   Ask GTM to flush its queued hits now (it flushes on pagehide), then go as soon as the GA collect
+   request has gone out, and never later than 300 ms. Opted-out visitors go straight through. Shared by the
+   chooser café chip and the home page's same-tab café links. */
+function saranayFlushThenGo(go) {
+  if (saranayOptedOut()) { go(); return; }
+  var t0 = Date.now();
+  try {
+    if (window.fetch && !window.__saranayGAWatch) {
+      window.__saranayGAWatch = true;
+      var of = window.fetch;
+      window.fetch = function (u) {
+        var p = of.apply(this, arguments);
+        try { if (String(u && u.url || u).indexOf('/g/collect') > -1 && p && p.then) p.then(function () { window.__saranayGASent = Date.now(); }, function () { window.__saranayGASent = Date.now(); }); } catch (x) {}
+        return p;
+      };
+      var sb = navigator.sendBeacon;
+      if (sb) navigator.sendBeacon = function (u) { try { if (String(u).indexOf('/g/collect') > -1) window.__saranayGASent = Date.now(); } catch (x) {} return sb.apply(navigator, arguments); };
+    }
+  } catch (x) {}
+  window.__saranayGASent = 0;
+  setTimeout(function () { try { window.dispatchEvent(new Event('pagehide')); } catch (x) {} }, 0);
+  var poll = setInterval(function () {
+    if (window.__saranayGASent >= t0 || Date.now() - t0 >= 300) { clearInterval(poll); go(); }
+  }, 20);
+}
 function saranayConsent() { return saranayOptedOut() ? 'denied' : 'granted'; }
 var SARANAY_UTM = 'utm_source=saranay_site&utm_medium=referral&utm_campaign=site_booking&utm_content=';
 function saranayTag(href, loc) {
@@ -35,10 +61,17 @@ function saranayTag(href, loc) {
     var a = e.target.closest && e.target.closest('a[href]');
     if (!a) return;
     var d = destOf(a), ev = d && EVENTS[d];
-    if (!ev && /\/cafe\/$/.test(a.pathname) && a.origin === location.origin && !a.dataset.path && !/\/cafe\/$/.test(location.pathname)) {
+    if (!ev && /\/cafe\/$/.test(a.pathname.replace(/#.*$/, '')) && a.origin === location.origin && !a.dataset.path && !/\/cafe\/$/.test(location.pathname)) {
       var cp = { cta_location: a.dataset.cta || 'unlabeled', link_url: a.href, play_context: play || 'none' };
       dlEvent({ event: 'cafe_link_click', cta_location: cp.cta_location, link_url: cp.link_url, play_context: cp.play_context });
-      saranayGA('cafe_link_click', cp); return;
+      saranayGA('cafe_link_click', cp);
+      /* Home page same-tab café links: hold navigation until the hit is flushed (Sage, Dec 19). */
+      if ((location.pathname === '/' || location.pathname === '/index.html') && !a.target && !a.hasAttribute('download') && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && !saranayOptedOut()) {
+        e.preventDefault();
+        var cafeHref = a.href;
+        saranayFlushThenGo(function () { location.assign(cafeHref); });
+      }
+      return;
     }
     if (!ev) return;
     var p = { event: ev, cta_location: a.dataset.cta || 'unlabeled', link_url: a.href, play_context: play || 'none' };
@@ -212,7 +245,7 @@ function saranayTag(href, loc) {
         saranayGA('cafe_link_click', cp);
         if (mod) return; /* modifier/middle click: browser opens it, no delayed navigation */
         var gone = false, go = function () { if (!gone) { gone = true; location.assign('/cafe/'); } };
-        setTimeout(go, 250); /* let GTM/GA send; never wait longer than 250 ms */
+        saranayFlushThenGo(go);
       };
       o.addEventListener('click', cafeGo);
       o.addEventListener('keydown', function (e) { if (e.key === ' ') cafeGo(e); });
@@ -345,6 +378,9 @@ function saranayTag(href, loc) {
   var staticBook = bar.querySelector('a[data-dest="book"]');
   var BOOK = staticBook ? staticBook.getAttribute('href') : 'book/?cta=sticky_bar_book_a_court';
   var RECLUB = 'https://reclub.co/clubs/@saranay-pickleball-club';
+  // JUUE-27: sticky-bar Join open play goes through the /play/ forwarder, like every other Reclub link.
+  var ROOT = (function () { var ic = document.querySelector('link[rel="icon"]'); var h = ic ? (ic.getAttribute('href') || '') : ''; var m = h.match(/^((?:\.\.\/)*)/); return m ? m[1] : ''; })();
+  var PLAY_HREF = ROOT + 'play/?utm_source=saranay_site&amp;utm_medium=referral&amp;utm_campaign=site_booking&amp;utm_content=sticky_bar_join_open_play&amp;cta=sticky_bar_join_open_play';
   var CAP = {
     play: ['Open play', 'All levels · come solo, we rotate you in'],
     court: ['Court', '₱200 to ₱300/hour · 6 AM to 2 AM daily'],
@@ -361,7 +397,7 @@ function saranayTag(href, loc) {
   bar.classList.add('dock', 'dock--duo', 'dock--trio');
   bar.innerHTML = '<p class="dock__cap"><span class="dock__ctx" aria-hidden="true"></span><strong data-dock="big"></strong> <span data-dock="small"></span></p>' +
     '<a class="btn" data-dock="book" data-cta="sticky_bar_book_a_court" data-dest="book" aria-label="Book a court" href="' + BOOK + '">' + CAL + 'Book a court</a>' +
-    '<a class="btn btn--ball" data-dock="join" data-cta="sticky_bar_join_open_play" data-dest="reclub" aria-label="Join open play on Reclub" href="' + saranayTag(RECLUB, 'sticky_bar_join_open_play') + '">' + BALL + 'Join open play</a>' +
+    '<a class="btn btn--ball" data-dock="join" data-cta="sticky_bar_join_open_play" data-dest="reclub" aria-label="Join open play on Reclub" href="' + PLAY_HREF + '">' + BALL + 'Join open play</a>' +
     '<a class="btn btn--outline-light dock__call" data-dock="call" data-cta="sticky_bar_call" data-dest="call" aria-label="Call to book: +63 906 545 8384" href="' + TEL + '">' + PHONE + '</a>';
   var big = bar.querySelector('[data-dock="big"]'), small = bar.querySelector('[data-dock="small"]');
   var split = null, cur = null, inView = null;
